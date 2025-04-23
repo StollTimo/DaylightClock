@@ -12,7 +12,7 @@ import java.util.LinkedList;
 
 public class ListAdapter extends RecyclerView.Adapter<ListAdapter.Viewholder> {
 
-    private LinkedList<String> localDataSet;
+    private LinkedList<Alarm> localDataSet;
 
     public static class Viewholder extends RecyclerView.ViewHolder{
         private final TextView textView;
@@ -25,11 +25,11 @@ public class ListAdapter extends RecyclerView.Adapter<ListAdapter.Viewholder> {
         }
     }
 
-    public ListAdapter(LinkedList<String> dataSet){
+    public ListAdapter(LinkedList<Alarm> dataSet){
         localDataSet = dataSet;
     }
 
-    public void setList(LinkedList<String> dataSet){
+    public void setList(LinkedList<Alarm> dataSet){
         localDataSet = dataSet;
     }
 
@@ -42,7 +42,7 @@ public class ListAdapter extends RecyclerView.Adapter<ListAdapter.Viewholder> {
 
     @Override
     public void onBindViewHolder(@NonNull Viewholder holder, int position) {
-        holder.getTextView().setText(localDataSet.get(position));
+        holder.getTextView().setText(localDataSet.get(position).date);
     }
 
     @Override

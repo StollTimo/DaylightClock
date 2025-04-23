@@ -3,31 +3,27 @@ package com.example.daylightclock;
 import android.os.Bundle;
 
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
-import com.google.android.material.snackbar.Snackbar;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
-import android.view.View;
-import android.widget.Button;
-
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentResultListener;
 import androidx.fragment.app.FragmentTransaction;
-import androidx.navigation.NavController;
-import androidx.navigation.Navigation;
+
 import androidx.navigation.ui.AppBarConfiguration;
-import androidx.navigation.ui.NavigationUI;
+
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.room.Room;
 
 import com.example.daylightclock.databinding.ActivityMainBinding;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Date;
+
+import java.util.Collections;
+
 import java.util.LinkedList;
-import java.util.List;
+
 
 public class MainActivity extends AppCompatActivity {
 
@@ -37,7 +33,8 @@ public class MainActivity extends AppCompatActivity {
     private FloatingActionButton addAlarmButton;
     private RecyclerView recyclerView;
     private ListAdapter listAdapter;
-    private LinkedList<String> alarmList = new LinkedList<String>(Arrays.asList("test0", "test1", "test2"));
+    private LinkedList<Alarm> alarmList = new LinkedList<Alarm>(Collections.singletonList(new Alarm()));
+    private AlarmDao alarmDao;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -47,12 +44,18 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onFragmentResult(@NonNull String requestKey, @NonNull Bundle result) {
                 String StringResult = result.getString("bundleKey");
-                alarmList.add(StringResult);
-                System.out.println(StringResult);
+                Alarm alarm = new Alarm();
+                alarm.setDate(StringResult);
+                alarmList.add(alarm);
+                alarmDao.insert(alarm);
                 updateAlarmList();
             }
         });
 
+        //TODO Database queries should not run on main thread, make async
+        AppDatabase alarmDataBase = Room.databaseBuilder(getApplicationContext(), AppDatabase.class, "database-name").allowMainThreadQueries().build();
+        alarmDao = alarmDataBase.alarmDao();
+        alarmList = new LinkedList<>(alarmDao.getAll());
         addAlarmButton = findViewById(R.id.addAlarmButton);
         addAlarmButton.setOnClickListener(view -> showTimePickerDialog());
 
@@ -61,7 +64,6 @@ public class MainActivity extends AppCompatActivity {
         recyclerView.setAdapter(listAdapter = new ListAdapter(alarmList));
 
     }
-//ss
     private void updateAlarmList(){
         listAdapter.notifyItemChanged(alarmList.size());
     }
