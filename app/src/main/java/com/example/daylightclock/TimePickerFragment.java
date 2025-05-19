@@ -14,7 +14,10 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TimePicker;
 
+import org.json.JSONObject;
+
 import java.util.Calendar;
+import java.util.HashMap;
 
 /**
  * A simple {@link Fragment} subclass.
@@ -73,7 +76,8 @@ public class TimePickerFragment extends DialogFragment implements TimePickerDial
     public void onTimeSet(TimePicker view, int hourOfDay, int minute) {
         // Do something with the time the user picks.
         Bundle result = new Bundle();
-        result.putString("bundleKey", hourOfDay + ":" + minute);
+        result.putInt("alarmHour", hourOfDay);
+        result.putInt("alarmMinute", minute);
         getParentFragmentManager().setFragmentResult("time", result);
     }
 

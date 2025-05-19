@@ -9,9 +9,15 @@ public class Alarm {
     @PrimaryKey(autoGenerate = true)
     public int uid;
     @ColumnInfo(name = "alarm_date")
-    public String date;
+    public String alarmDate;
 
-    public void setDate(String date) {
-        this.date = date;
+    public void setAlarmDate(String alarmDate) {
+        this.alarmDate = alarmDate;
     }
+    public String getAlarmDate(){
+        return alarmDate;
+    }
+    public int getUid(){
+        return uid;
+    };
 }

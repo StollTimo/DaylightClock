@@ -16,6 +16,6 @@ public interface AlarmDao {
     List<Alarm> loadAllByIds(int[] alarmIds);
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void insert(Alarm alarms);
-    @Delete
+    @Delete()
     void delete(Alarm alarm);
 }

@@ -1,10 +1,20 @@
 package com.example.daylightclock;
 
+import static android.app.AlarmManager.RTC_WAKEUP;
+import static android.widget.Toast.LENGTH_SHORT;
+
+import android.Manifest;
+import android.app.AlarmManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
+import android.widget.Toast;
 
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.RequiresPermission;
 import androidx.appcompat.app.AppCompatActivity;
 
 import androidx.fragment.app.Fragment;
@@ -20,12 +30,15 @@ import androidx.room.Room;
 import com.example.daylightclock.databinding.ActivityMainBinding;
 
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Collections;
 
+import java.util.Date;
 import java.util.LinkedList;
 
 
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends AppCompatActivity implements DaoInterface{
 
     private AppBarConfiguration appBarConfiguration;
     private ActivityMainBinding binding;
@@ -36,6 +49,7 @@ public class MainActivity extends AppCompatActivity {
     private LinkedList<Alarm> alarmList = new LinkedList<Alarm>(Collections.singletonList(new Alarm()));
     private AlarmDao alarmDao;
 
+    @RequiresPermission(Manifest.permission.SCHEDULE_EXACT_ALARM)
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -45,10 +59,19 @@ public class MainActivity extends AppCompatActivity {
             public void onFragmentResult(@NonNull String requestKey, @NonNull Bundle result) {
                 String StringResult = result.getString("bundleKey");
                 Alarm alarm = new Alarm();
-                alarm.setDate(StringResult);
+                alarm.setAlarmDate(validateAlarmDate(result.getInt("alarmHour"), result.getInt("alarmMinute")).toString());
                 alarmList.add(alarm);
                 alarmDao.insert(alarm);
                 updateAlarmList();
+
+                //Show received alarm info
+                Toast.makeText(MainActivity.this, alarm.getAlarmDate(), Toast.LENGTH_SHORT).show();
+
+                Intent intent = new Intent(MainActivity.this, AlarmReceiver.class);
+                PendingIntent pendingIntent = PendingIntent.getBroadcast(MainActivity.this, 0, intent, PendingIntent.FLAG_IMMUTABLE);
+
+                AlarmManager alarmManager = (AlarmManager)MainActivity.this.getSystemService(ALARM_SERVICE);
+                alarmManager.setAlarmClock(new AlarmManager.AlarmClockInfo(System.currentTimeMillis(), pendingIntent), pendingIntent);
             }
         });
 
@@ -61,9 +84,18 @@ public class MainActivity extends AppCompatActivity {
 
         recyclerView = findViewById(R.id.alarmList);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
-        recyclerView.setAdapter(listAdapter = new ListAdapter(alarmList));
+        recyclerView.setAdapter(listAdapter = new ListAdapter(alarmList, this));
 
     }
+
+    private LocalDateTime validateAlarmDate(int hour, int minute){
+        //Check if provided date is in the past, if so advance by a day
+        if (LocalDateTime.now().withHour(hour).withMinute(minute).isBefore(LocalDateTime.now())){
+            return LocalDateTime.now().plusDays(1).withHour(hour).withMinute(minute);
+        }
+        return LocalDateTime.now().withHour(hour).withMinute(minute);
+    }
+
     private void updateAlarmList(){
         listAdapter.notifyItemChanged(alarmList.size());
     }
@@ -84,5 +116,13 @@ public class MainActivity extends AppCompatActivity {
         // Create and show the dialog.
         TimePickerFragment newTimePickerFragment = TimePickerFragment.newInstance("Test1", "Test2");
         newTimePickerFragment.show(ft, "dialog");
+    }
+
+    @Override
+    public void deleteAlarm(Alarm alarm, int listPosition) {
+        Toast.makeText(MainActivity.this, "Alarm " + alarm.getAlarmDate() + " deleted", Toast.LENGTH_SHORT).show();
+        alarmDao.delete(alarm);
+        alarmList.remove(listPosition);
+        listAdapter.notifyItemRemoved(listPosition);
     }
 }
