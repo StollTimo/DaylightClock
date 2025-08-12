@@ -7,6 +7,12 @@
     android:fitsSystemWindows="true"
     tools:context=".MainActivity">
 
+    <androidx.fragment.app.FragmentContainerView
+        android:id="@+id/alarmFragmentContainerView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+    </androidx.fragment.app.FragmentContainerView>
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent">
