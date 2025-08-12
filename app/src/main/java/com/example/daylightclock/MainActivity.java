@@ -1,12 +1,8 @@
 package com.example.daylightclock;
 
-import static android.app.AlarmManager.RTC_WAKEUP;
-import static android.widget.Toast.LENGTH_SHORT;
-
 import android.Manifest;
 import android.app.AlarmManager;
 import android.app.PendingIntent;
-import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.widget.Toast;
@@ -29,13 +25,16 @@ import androidx.room.Room;
 
 import com.example.daylightclock.databinding.ActivityMainBinding;
 
-
-import java.time.LocalDate;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.time.zone.ZoneRules;
 import java.util.Collections;
 
 import java.util.Date;
 import java.util.LinkedList;
+import java.util.TimeZone;
 
 
 public class MainActivity extends AppCompatActivity implements DaoInterface{
@@ -48,6 +47,7 @@ public class MainActivity extends AppCompatActivity implements DaoInterface{
     private ListAdapter listAdapter;
     private LinkedList<Alarm> alarmList = new LinkedList<Alarm>(Collections.singletonList(new Alarm()));
     private AlarmDao alarmDao;
+    private AlarmManager alarmManager;
 
     @RequiresPermission(Manifest.permission.SCHEDULE_EXACT_ALARM)
     @Override
@@ -57,7 +57,6 @@ public class MainActivity extends AppCompatActivity implements DaoInterface{
         getSupportFragmentManager().setFragmentResultListener("time", this, new FragmentResultListener() {
             @Override
             public void onFragmentResult(@NonNull String requestKey, @NonNull Bundle result) {
-                String StringResult = result.getString("bundleKey");
                 Alarm alarm = new Alarm();
                 alarm.setAlarmDate(validateAlarmDate(result.getInt("alarmHour"), result.getInt("alarmMinute")).toString());
                 alarmList.add(alarm);
@@ -65,13 +64,13 @@ public class MainActivity extends AppCompatActivity implements DaoInterface{
                 updateAlarmList();
 
                 //Show received alarm info
-                Toast.makeText(MainActivity.this, alarm.getAlarmDate(), Toast.LENGTH_SHORT).show();
+                Toast.makeText(MainActivity.this, "Set alarm: " + alarm.getAlarmDate(), Toast.LENGTH_SHORT).show();
 
                 Intent intent = new Intent(MainActivity.this, AlarmReceiver.class);
                 PendingIntent pendingIntent = PendingIntent.getBroadcast(MainActivity.this, 0, intent, PendingIntent.FLAG_IMMUTABLE);
 
-                AlarmManager alarmManager = (AlarmManager)MainActivity.this.getSystemService(ALARM_SERVICE);
-                alarmManager.setAlarmClock(new AlarmManager.AlarmClockInfo(System.currentTimeMillis(), pendingIntent), pendingIntent);
+                alarmManager = (AlarmManager)MainActivity.this.getSystemService(ALARM_SERVICE);
+                alarmManager.setAlarmClock(new AlarmManager.AlarmClockInfo(dateToMillis(LocalDateTime.parse(alarm.getAlarmDate())), pendingIntent), pendingIntent);
             }
         });
 
@@ -91,9 +90,20 @@ public class MainActivity extends AppCompatActivity implements DaoInterface{
     private LocalDateTime validateAlarmDate(int hour, int minute){
         //Check if provided date is in the past, if so advance by a day
         if (LocalDateTime.now().withHour(hour).withMinute(minute).isBefore(LocalDateTime.now())){
-            return LocalDateTime.now().plusDays(1).withHour(hour).withMinute(minute);
+            return LocalDateTime.now().plusDays(1).withHour(hour).withMinute(minute).withSecond(0).withNano(0);
         }
-        return LocalDateTime.now().withHour(hour).withMinute(minute);
+        return LocalDateTime.now().withHour(hour).withMinute(minute).withSecond(0).withNano(0);
+    }
+
+    private long dateToMillis(LocalDateTime alarmDate){
+        ZoneId zone = ZoneId.systemDefault();
+        ZoneRules rules = zone.getRules();
+        Instant instant = Instant.now();
+        ZoneOffset offset = rules.getOffset( instant );
+
+        if (alarmDate.getDayOfMonth() > LocalDateTime.now().getDayOfMonth())
+            return alarmDate.toEpochSecond(offset)*1000 + 24*360000L;
+        return alarmDate.toEpochSecond(offset)*1000;
     }
 
     private void updateAlarmList(){
