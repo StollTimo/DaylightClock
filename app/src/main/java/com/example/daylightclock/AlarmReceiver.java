@@ -1,22 +1,18 @@
 package com.example.daylightclock;
 
 import static androidx.core.content.ContextCompat.getSystemService;
-import static androidx.core.content.ContextCompat.startActivity;
-
-import static java.security.AccessController.getContext;
 
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.BroadcastReceiver;
-import android.content.ComponentName;
+
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.os.Build;
+
 import android.widget.Toast;
 
 import androidx.core.app.NotificationCompat;
-import androidx.core.app.NotificationManagerCompat;
 
 public class AlarmReceiver extends BroadcastReceiver {
     @Override
@@ -45,6 +41,8 @@ public class AlarmReceiver extends BroadcastReceiver {
         assert notificationManager != null;
         notificationManager.createNotificationChannel(channel);
 
-        notificationManager.notifyAll();
+        synchronized (notificationManager){
+            notificationManager.notifyAll();
+        }
     }
 }
